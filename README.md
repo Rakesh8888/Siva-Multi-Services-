@@ -47,6 +47,9 @@ Collect only information needed to respond to an enquiry. Do not ask customers t
 
 The website includes an admin-only status dashboard at `/auto-repair.html`. Its status API runs server-side in the Cloudflare Worker; GitHub App credentials are never sent to browser JavaScript.
 
+### Dashboard setup guide
+Follow `docs/UNIVERSAL-AUTO-REPAIR-SETUP.md` to create and install the read-only GitHub App and configure the encrypted Cloudflare Worker secrets.
+
 ### Required Cloudflare Worker secrets
 
 Configure these secrets before using the dashboard:
