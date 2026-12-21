@@ -1,0 +1,37 @@
+name: Deploy Auto Repair Dashboard Test Worker
+on:
+  push:
+    branches: [universal-auto-repair]
+    paths:
+      - "auto-repair.html"
+      - "auto-repair-dashboard-worker.js"
+      - "wrangler.auto-repair-test.jsonc"
+      - ".github/workflows/deploy-auto-repair-dashboard-test.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy-test-dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Wrangler
+        run: npm install
+      - name: Deploy isolated dashboard test Worker
+        run: npx wrangler deploy --config wrangler.auto-repair-test.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Publish test endpoint
+        if: always()
+        run: |
+          {
+            echo "## Auto Repair Dashboard Test Deployment"
+            echo "- Worker name: siva-auto-repair-dashboard-test"
+            echo "- This is an isolated test Worker. Production Worker and D1 database are not changed."
+            echo "- Configure GitHub App and dashboard token secrets on this Worker before live status works."
+          } >> "$GITHUB_STEP_SUMMARY"

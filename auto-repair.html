@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251d"><title>Universal Auto Repair | SIVA</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#17251e;background:#f3f6f4}*{box-sizing:border-box}body{margin:0}.top{background:#10251d;color:#fff;padding:22px max(16px,calc((100% - 1100px)/2))}.top h1{font-size:22px;margin:0}.top p{margin:5px 0 0;color:#c6d8cd;font-size:13px}.wrap{max-width:1100px;margin:auto;padding:18px}.panel{background:#fff;border:1px solid #e1e9e3;border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px #10251d0a}.muted{color:#65746a;font-size:13px}label{display:block;font-size:13px;font-weight:650;margin:8px 0}input{width:100%;padding:12px;border:1px solid #ccd8d0;border-radius:9px;font:inherit}button{border:0;border-radius:9px;padding:12px 16px;background:#176b45;color:white;font-weight:700;cursor:pointer;margin-top:10px}.secondary{background:#e8f1eb;color:#175437}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:180px}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.stat{background:#f7faf8;border:1px solid #e2eae4;border-radius:11px;padding:12px}.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:#637168}.repo{border:1px solid #e2eae4;border-radius:11px;padding:13px;margin:9px 0}.repohead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.status{font-size:12px;font-weight:700;padding:5px 9px;border-radius:99px;background:#edf1ee;color:#45534a}.success{background:#e4f5e9;color:#176b36}.failure{background:#fff0ee;color:#a52b20}.running{background:#fff5df;color:#805500}.error{background:#fff0ee;color:#a52b20}.hidden{display:none}.msg{white-space:pre-wrap;margin-top:10px;padding:10px;border-radius:8px;background:#eef4f0;font-size:13px}.msg.error{background:#fff0ee;color:#a52b20}@media(max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:12px}.top{padding:18px 16px}}
+</style></head>
+<body>
+<header class="top"><h1>Universal GitHub Auto Repair</h1><p>Repository health · Build status · Automatic recovery · Test-branch only</p></header>
+<main class="wrap">
+<section class="panel" id="login">
+<h2>Admin access</h2><p class="muted">Enter the dashboard access token configured as the Cloudflare Worker secret AUTO_REPAIR_DASHBOARD_TOKEN. The token stays in this page's memory and is not saved to browser storage.</p>
+<label>Dashboard token</label><input id="token" type="password" autocomplete="off" placeholder="Dashboard access token">
+<div class="row"><button id="connect">Connect GitHub</button><a href="https://github.com/settings/apps" target="_blank" rel="noopener noreferrer" class="muted">GitHub App settings</a></div><div id="loginMsg" class="msg hidden"></div>
+</section>
+<section id="dashboard" class="hidden">
+<div class="panel row"><div><b id="lastUpdated">Repository overview</b><div class="muted">Only repositories installed on the configured GitHub App are listed.</div></div><button class="secondary" id="refresh">Refresh status</button><button class="secondary" id="logout">Logout</button></div>
+<div class="panel"><div class="stats" id="stats"></div></div>
+<div class="panel"><h2>Repositories</h2><div class="muted">A configured repository has the universal-auto-repair branch. Click a run to inspect the exact GitHub Actions logs.</div><div id="repos">Loading…</div></div>
+</section>
+</main>
+<script>
+(()=>{let token='';const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function message(id,s,error=false){const e=$(id);e.textContent=s;e.classList.remove('hidden','error');if(error)e.classList.add('error')}
+async function load(){const r=await fetch('/api/auto-repair/status',{headers:{Authorization:'Bearer '+token}});const d=await r.json().catch(()=>({}));if(!r.ok){const missing=d.missing?.length?' Missing Worker secrets: '+d.missing.join(', '):'';throw Error((d.error||'Status request failed')+missing)}render(d)}
+function render(d){$('dashboard').classList.remove('hidden');$('login').classList.add('hidden');$('lastUpdated').textContent='Updated '+new Date(d.generatedAt).toLocaleString();const c=d.counts||{};$('stats').innerHTML=[['Repositories',c.total],['Configured',c.configured],['Passing',c.success],['Failed',c.failed],['Running',c.running]].map(([n,v])=>'<div class="stat"><b>'+Number(v||0)+'</b><span>'+n+'</span></div>').join('');$('repos').innerHTML=(d.repositories||[]).map(r=>{const x=r.latestRun;const status=String(r.status||'unknown');const klass=status==='success'?'success':status==='failure'?'failure':['queued','pending','in_progress','waiting'].includes(status)?'running':status==='error'?'error':'';return '<article class="repo"><div class="repohead"><strong>'+esc(r.name)+'</strong><span class="status '+klass+'">'+esc(status.replaceAll('_',' '))+'</span></div><p class="muted">Branch: '+esc(r.branch)+' · '+(r.private?'Private':'Public')+'</p>'+(x?'<div class="muted">'+esc(x.name)+' · '+esc(x.createdAt||'')+'</div><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">Open Build / Recovery logs</a>':'<span class="muted">No workflow run found for the test branch.</span>')+'</article>'}).join('')||'<p class="muted">No repositories are installed on this GitHub App.</p>'}
+$('connect').onclick=async()=>{token=$('token').value.trim();if(!token)return message('loginMsg','Enter the dashboard token.',true);try{await load()}catch(e){token='';message('loginMsg',e.message,true)}};
+$('refresh').onclick=()=>load().catch(e=>{token='';$('dashboard').classList.add('hidden');$('login').classList.remove('hidden');message('loginMsg',e.message,true)});
+$('logout').onclick=()=>{token='';$('token').value='';$('dashboard').classList.add('hidden');$('login').classList.remove('hidden')};
+})();
+</script></body></html>
