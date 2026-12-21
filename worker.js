@@ -577,11 +577,11 @@ function base64UrlEncode(value) {
   const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 async function createGitHubAppJwt(appId, privateKeyPem) {
-  const pem = String(privateKeyPem || "").replace(/\\n/g, "\n").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const pem = String(privateKeyPem || "").replace(/\\n/g, "\n").replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const keyBytes = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
   const key = await crypto.subtle.importKey("pkcs8", keyBytes, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const now = Math.floor(Date.now() / 1000);
@@ -595,7 +595,7 @@ async function createGitHubAppJwt(appId, privateKeyPem) {
 async function handleAutoRepairStatus(request, env) {
   if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405, request);
   const expected = String(env.AUTO_REPAIR_DASHBOARD_TOKEN || "");
-  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const supplied = String(request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!expected || !supplied || supplied !== expected) return jsonResponse({ error: "Unauthorized" }, 401, request);
   const missing = ["GITHUB_APP_ID", "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_INSTALLATION_ID"].filter(k => !env[k]);
   if (missing.length) return jsonResponse({ error: "GitHub App integration is not configured.", missing }, 503, request);
